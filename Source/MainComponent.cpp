@@ -75,6 +75,9 @@ MainComponent::MainComponent()
 
     setSize (1400, 880);
     openAudio();
+    // (WHITMAN_DESK=<number> picks a desk, for pictures)
+    if (const auto d = juce::SystemStats::getEnvironmentVariable ("WHITMAN_DESK", {}); d.isNotEmpty())
+        engine.desk = juce::jlimit (0, numDesks - 1, d.getIntValue());
     applyDesk();
     applyHawthorneInfo();
     refreshAll();

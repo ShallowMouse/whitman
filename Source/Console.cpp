@@ -1,4 +1,5 @@
 #include "Console.h"
+#include "Wear.h"
 #include "DeskPanels.h"
 #include "Melville.h"
 
@@ -177,11 +178,50 @@ const DeskSkin& DeskSkin::of (Desk d)
         u.muteLamp = C (0xffffb04a);
         u.soloLamp = C (0xfff2ead2);
     }
+    // fader caps, desk by desk (the master's in its own colour, as the desks did)
+    auto caps = [&] (Desk d, int style, juce::uint32 cap, juce::uint32 mainCap, juce::uint32 insert = 0xffe8e6df, juce::uint32 mainInsert = 0)
+    {
+        auto& t = k[(size_t) d];
+        t.capStyle = style; t.faderCap = C (cap); t.mainFaderCap = C (mainCap); t.capInsert = C (insert);
+        t.mainCapInsert = mainInsert != 0 ? C (mainInsert) : juce::Colour();
+    };
+    caps (Desk::tg12345,    1, 0xff1a1a1a, 0xff8a1c18);
+    caps (Desk::tg12345mk4, 1, 0xff1a1a1a, 0xff8a1c18);
+    caps (Desk::tridentA,   3, 0xff1c1c1c, 0xff1c1c1c, 0xffe8e6df, 0xffc23b32);
+    caps (Desk::neve8028,   2, 0xff8e959c, 0xff5d7290);
+    caps (Desk::ssl4000e,   3, 0xff2b2d30, 0xff2b2d30, 0xffa8acb0, 0xffc8372d);
+    caps (Desk::neotek,     1, 0xff2e3134, 0xff3a5a8a);
+    caps (Desk::helios,     2, 0xff6f7a84, 0xff8a3a2a);
+    caps (Desk::api,        4, 0xff1a1a1a, 0xff1a1a1a, 0xffe8e6df, 0xffd84a2a);
+    caps (Desk::mci500,     4, 0xff2a2a2a, 0xff2a2a2a, 0xffe8e6df, 0xff3a7ac8);
+    caps (Desk::harrison32, 3, 0xff202020, 0xff202020, 0xfff2f0e8, 0xffe8c23a);
+    caps (Desk::focusrite,  2, 0xff4a5a78, 0xff8a2a3a);
+    caps (Desk::amek9098,   3, 0xff2a2c2e, 0xff2a2c2e, 0xffd8b45a, 0xffc8372d);
+
     // every desk's channels the same width, so a mix keeps its shape (and its scroll) when the desk
     // changes: the widest any desk's controls need
     for (auto& d : k) d.stripWidth = channelWidth;
     return k; }();
     return skins[(size_t) juce::jlimit (0, numDesks - 1, (int) d)];
+}
+
+/** Hammertone speckle, as a tile (made once). */
+static const juce::Image& hammertone()
+{
+    static const juce::Image im = []
+    {
+        juce::Image t (juce::Image::ARGB, 256, 256, true);
+        juce::Graphics g (t);
+        juce::Random rnd (17);
+        for (int i = 0; i < 256 * 256 / 70; ++i)
+        {
+            const bool light = rnd.nextBool();
+            g.setColour ((light ? juce::Colours::white : juce::Colours::black).withAlpha (0.025f + rnd.nextFloat() * 0.04f));
+            g.fillRect (rnd.nextFloat() * 256.0f, rnd.nextFloat() * 256.0f, 1.5f, 1.5f);
+        }
+        return t;
+    }();
+    return im;
 }
 
 /** A channel's panel. On a modular desk, a module: its own plate, a seam each side and screws top and
@@ -213,13 +253,10 @@ static void drawPanel (juce::Graphics& g, juce::Rectangle<float> r, const DeskSk
     // the paint: lit from above, a faint hammertone speckle in it
     g.setGradientFill (juce::ColourGradient (s.panelTop, p.getX(), p.getY(), s.panelBottom, p.getX(), p.getBottom(), false));
     g.fillRect (p);
-    juce::Random rnd ((juce::int64) (index * 7919 + 17));
-    for (int i = 0; i < (int) (p.getWidth() * p.getHeight() / 70.0f); ++i)
-    {
-        const bool light = rnd.nextBool();
-        g.setColour ((light ? juce::Colours::white : juce::Colours::black).withAlpha (0.025f + rnd.nextFloat() * 0.04f));
-        g.fillRect (p.getX() + rnd.nextFloat() * p.getWidth(), p.getY() + rnd.nextFloat() * p.getHeight(), 1.5f, 1.5f);
-    }
+    // (the speckle and a few years' use: tiles laid on in one fill each - a thousand dots drawn one by
+    //  one, every time a meter moved, was what made the desk heavy to draw)
+    wear::fillTiled (g, hammertone(), p, (float) index * 0.37f, 1.0f);
+    wear::apply (g, p, (float) index * 0.61f + 0.2f);
     // a soft sheen down the plate, as from a light over the desk
     g.setGradientFill (juce::ColourGradient (juce::Colours::white.withAlpha (0.06f), p.getX(), p.getY(),
                                              juce::Colours::transparentWhite, p.getX(), p.getY() + p.getHeight() * 0.45f, false));
@@ -636,8 +673,14 @@ void Fader::paintStraight (juce::Graphics& g)
     const float y = yOf (getValue());
     auto base = skin != nullptr ? (isMain && ! skin->mainFaderCap.isTransparent() ? skin->mainFaderCap : skin->faderCap) : juce::Colour (0xff3e4247);
     auto cap = juce::Rectangle<float> (30.0f, capH).withCentre ({ slot.getCentreX(), y });
-    g.setColour (juce::Colours::black.withAlpha (0.45f));
-    g.fillRoundedRectangle (cap.translated (2.0f, 4.0f), 3.5f);
+    // its shadow on the panel: soft, as from a light over the desk
+    wear::shadow (g, cap, 3.5f, 5.0f, 0.55f);
+    const bool off = getValue() <= faderMinDb + 0.05;
+    if (skin != nullptr && skin->capStyle != 0)
+    {
+        paintCap (g, cap, base, off);
+        return;
+    }
     g.setGradientFill (juce::ColourGradient (base.brighter (0.35f), cap.getX(), cap.getY(), base.darker (0.45f), cap.getX(), cap.getBottom(), false));
     g.fillRoundedRectangle (cap, 3.5f);
     // the dip: darker towards the middle, lit on its lower lip
@@ -652,6 +695,78 @@ void Fader::paintStraight (juce::Graphics& g)
     g.setColour (getValue() <= faderMinDb + 0.05 ? juce::Colour (0xff7a7a7a)
                                                  : (lightCap ? juce::Colour (0xff111111) : juce::Colour (0xfff4f2ea)));
     g.fillRect (cap.getX() + 2.0f, y - 1.0f, cap.getWidth() - 4.0f, 2.0f);
+}
+
+void Fader::paintCap (juce::Graphics& g, juce::Rectangle<float> cap, juce::Colour base, bool off) const
+{
+    const auto& s = *skin;
+    const float y = cap.getCentreY();
+    const auto lineInk = off ? juce::Colour (0xff7a7a7a) : base.getPerceivedBrightness() > 0.55f ? juce::Colour (0xff111111) : juce::Colour (0xfff4f2ea);
+    switch (s.capStyle)
+    {
+        case 1:
+        {
+            // a chunky black block: square shoulders, a ridge across its top, a white line
+            g.setGradientFill (juce::ColourGradient (base.brighter (0.25f), cap.getX(), cap.getY(), base.darker (0.5f), cap.getX(), cap.getBottom(), false));
+            g.fillRoundedRectangle (cap, 1.5f);
+            g.setColour (juce::Colours::white.withAlpha (0.10f));
+            g.fillRect (cap.withHeight (cap.getHeight() * 0.42f).reduced (2.0f, 2.0f));
+            g.setColour (juce::Colours::black.withAlpha (0.7f));
+            g.drawRoundedRectangle (cap, 1.5f, 0.8f);
+            g.setColour (lineInk);
+            g.fillRect (cap.getX() + 3.0f, y - 1.0f, cap.getWidth() - 6.0f, 2.0f);
+            break;
+        }
+        case 2:
+        {
+            // a slanted cap: its top face (lit) leaning back, its front face in shade, a line across the top
+            auto top = cap.withHeight (cap.getHeight() * 0.58f), front = cap.withTrimmedTop (top.getHeight());
+            g.setGradientFill (juce::ColourGradient (base.brighter (0.45f), top.getX(), top.getY(), base.brighter (0.1f), top.getX(), top.getBottom(), false));
+            g.fillRoundedRectangle (top.withBottom (top.getBottom() + 3.0f), 3.0f);
+            g.setGradientFill (juce::ColourGradient (base.darker (0.25f), front.getX(), front.getY(), base.darker (0.6f), front.getX(), front.getBottom(), false));
+            g.fillRoundedRectangle (front, 2.5f);
+            g.setColour (juce::Colours::white.withAlpha (0.25f));
+            g.drawHorizontalLine ((int) top.getY() + 1, top.getX() + 3.0f, top.getRight() - 3.0f);
+            g.setColour (juce::Colours::black.withAlpha (0.55f));
+            g.drawRoundedRectangle (cap, 3.0f, 0.8f);
+            g.setColour (lineInk);
+            g.fillRect (cap.getX() + 3.0f, top.getCentreY() - 1.0f, cap.getWidth() - 6.0f, 2.0f);
+            break;
+        }
+        case 3:
+        {
+            // a square cap with a coloured insert along its top
+            g.setGradientFill (juce::ColourGradient (base.brighter (0.3f), cap.getX(), cap.getY(), base.darker (0.5f), cap.getX(), cap.getBottom(), false));
+            g.fillRoundedRectangle (cap, 2.0f);
+            const auto ins = isMain && ! s.mainCapInsert.isTransparent() ? s.mainCapInsert : s.capInsert;
+            auto stripe = juce::Rectangle<float> (cap.getWidth() - 6.0f, 6.0f).withCentre ({ cap.getCentreX(), y });
+            g.setColour (off ? ins.withSaturation (0.0f).darker (0.4f) : ins);
+            g.fillRoundedRectangle (stripe, 1.5f);
+            g.setColour (juce::Colours::white.withAlpha (0.3f));
+            g.drawHorizontalLine ((int) stripe.getY(), stripe.getX() + 1.0f, stripe.getRight() - 1.0f);
+            g.setColour (juce::Colours::black.withAlpha (0.6f));
+            g.drawRoundedRectangle (cap, 2.0f, 0.8f);
+            break;
+        }
+        default:
+        {
+            // a chrome-topped cap: a polished plate on a dark body, a coloured line across it
+            g.setColour (base);
+            g.fillRoundedRectangle (cap, 3.0f);
+            auto plate = cap.reduced (2.5f, 3.0f);
+            juce::ColourGradient chrome (juce::Colour (0xffeef0ee), plate.getX(), plate.getY(), juce::Colour (0xff7d817f), plate.getX(), plate.getBottom(), false);
+            chrome.addColour (0.45, juce::Colour (0xffb8bcba));
+            chrome.addColour (0.55, juce::Colour (0xff9a9e9c));
+            g.setGradientFill (chrome);
+            g.fillRoundedRectangle (plate, 2.0f);
+            const auto ins = isMain && ! s.mainCapInsert.isTransparent() ? s.mainCapInsert : juce::Colour (0xff111111);
+            g.setColour (off ? juce::Colour (0xff6a6a6a) : ins);
+            g.fillRect (plate.getX() + 1.0f, y - 1.2f, plate.getWidth() - 2.0f, 2.4f);
+            g.setColour (juce::Colours::black.withAlpha (0.6f));
+            g.drawRoundedRectangle (cap, 3.0f, 0.8f);
+            break;
+        }
+    }
 }
 
 void Fader::paintQuadrant (juce::Graphics& g)

@@ -37,6 +37,11 @@ struct DeskSkin
     int modulePairs = 1;          // channels per module (the TG's microphone cassettes held two)
     juce::Colour hood;            // the meter bridge's housing (transparent: the frame's)
     juce::Colour faderCap { 0xff8b9095 };   // a straight fader's cap
+    /** Its shape: 0 a moulded block with a finger dip (WHITMAN's own), 1 a chunky black block,
+        2 a slanted cap (a lighter top face; Neve, Helios, Focusrite), 3 a square cap with a coloured
+        insert (SSL, Trident, Harrison, AMEK), 4 a chrome-topped cap (API, MCI) */
+    int capStyle = 0;
+    juce::Colour capInsert { 0xffe8e6df }, mainCapInsert;     // (style 3: the insert's colour; the master's)
     juce::Colour mainFaderCap;    // the master's (transparent: as the channels')
     juce::Colour muteLamp { 0xffff5a3a }, soloLamp { 0xff7ee06a };
     /** Knob caps by section (knob style 1 and 3: aluminium anodised / chicken-head colours): input, EQ, dynamics, sends, pan. */
@@ -109,6 +114,7 @@ public:
 private:
     const DeskSkin* skin = nullptr;
     void paintStraight (juce::Graphics&);
+    void paintCap (juce::Graphics&, juce::Rectangle<float> cap, juce::Colour base, bool off) const;
     void paintQuadrant (juce::Graphics&);
     void paintRotary (juce::Graphics&);
 };
