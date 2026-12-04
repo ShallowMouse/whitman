@@ -83,6 +83,26 @@ const DeskSkin& DeskSkin::of (Desk d)
         { C (0xff16191c), C (0xff464f58), C (0xff3a424a), C (0xff252b31),
           C (0xfff1f2f3), C (0xffc4cad0), C (0xff6fb2d6), C (0xff121417),
           true, false, true, channelWidth, 250, 2, "ENGLAND", 2 },
+        // Gold Star: 50s hammertone grey-green, cream engraving, black bakelite knobs
+        { C (0xff23251f), C (0xff6f7564), C (0xff5c6253), C (0xff383c32),
+          C (0xfff3ecd6), C (0xffd2cbb4), C (0xfff0c46a), C (0xff1a1b17),
+          true, false, true, channelWidth, 270, 0, "HOLLYWOOD  -  STUDIO A" },
+        // Joe Meek's mixer: EMI-built, battleship grey, cream legends
+        { C (0xff232426), C (0xff6e7276), C (0xff5c6064), C (0xff3a3d40),
+          C (0xfff2eee2), C (0xffd0ccc0), C (0xffe86a4a), C (0xff19191a),
+          true, false, true, channelWidth, 270, 0, "304 HOLLOWAY ROAD  -  LONDON N7" },
+        // Conny Plank's desk: home-built, bare aluminium panels, black legends
+        { C (0xff1f2021), C (0xffb4b7b9), C (0xffa1a4a7), C (0xff6a6d70),
+          C (0xff17191a), C (0xff45494c), C (0xffd8a02a), C (0xff17191a),
+          true, false, true, channelWidth, 250, 1, "WOLPERATH" },
+        // Cadac: dark charcoal modules, white legends, coloured knob caps
+        { C (0xff141516), C (0xff3c3f44), C (0xff313438), C (0xff23262a),
+          C (0xfff0f1f2), C (0xffc0c4c8), C (0xffd04a8a), C (0xff101113),
+          true, false, true, channelWidth, 260, 2, "WESSEX  -  HIGHBURY NEW PARK" },
+        // Studer 169: Studer's light grey, dark legends
+        { C (0xff1e2022), C (0xffc6c9ca), C (0xffb4b7b9), C (0xff7c8083),
+          C (0xff1a1c1e), C (0xff4a4e52), C (0xffc8372d), C (0xff1a1c1e),
+          true, false, true, channelWidth, 240, 2, "REGENSDORF", 0 },
     }};
 
     // How each was built (sources in Desk.h; the look from the makers' descriptions and the reviews of
@@ -197,6 +217,31 @@ const DeskSkin& DeskSkin::of (Desk d)
     caps (Desk::harrison32, 3, 0xff202020, 0xff202020, 0xfff2f0e8, 0xffe8c23a);
     caps (Desk::focusrite,  2, 0xff4a5a78, 0xff8a2a3a);
     caps (Desk::amek9098,   3, 0xff2a2c2e, 0xff2a2c2e, 0xffd8b45a, 0xffc8372d);
+    caps (Desk::plank,      1, 0xff1c1c1c, 0xffb0322a);
+    caps (Desk::cadac,      3, 0xff222326, 0xff222326, 0xffe8e6df, 0xffd04a8a);
+    caps (Desk::studer169,  1, 0xff2a2c2e, 0xffc8372d);
+    for (auto d : { Desk::goldStar, Desk::meekMixer })
+    {
+        // 50s desks: one steel shell, rotary pots, the mix's VUs only
+        auto& t = k[(size_t) d];
+        t.oneShell = true;
+        t.channelMeters = false;
+        t.rotaryFaders = true;
+        t.knobStyle = 0;
+        t.muteLamp = C (0xffffb04a);
+        t.soloLamp = C (0xfff2ead2);
+    }
+    {
+        auto& t = k[(size_t) Desk::cadac];
+        t.meterBridge = true; t.backlitMeters = true; t.armrest = true;
+        t.hood = C (0xff16171a);
+        t.knobGain = C (0xffc8372d); t.knobEq = C (0xff3a6aa8); t.knobDyn = C (0xff3f8f4a); t.knobSend = C (0xffd8b45a); t.knobPan = C (0xff2a2a2a);
+    }
+    {
+        auto& t = k[(size_t) Desk::plank];
+        t.meterBridge = true; t.woodCheeks = true;
+        t.hood = C (0xff2a2b2c);
+    }
 
     // every desk's channels the same width, so a mix keeps its shape (and its scroll) when the desk
     // changes: the widest any desk's controls need

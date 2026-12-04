@@ -126,6 +126,27 @@ inline AmpSpec ampSpecOf (Desk d, bool main)
         case Desk::amek9098:
             a = AmpSpec { 27.0f, 0.90f, 20.0f, 0.02f, 0.04f, 30.0f, 0.04f, 3.0f, 0.0f, 0.012f };
             break;
+        case Desk::goldStar:
+            // Putnam's valve amplifiers, as the 610 (estimated): second-harmonic led, iron in the lows
+            a = main ? AmpSpec { 26.0f, 0.62f, 18.0f, 0.15f, 0.12f, 35.0f, 0.25f, 20.0f, 15000.0f }
+                     : AmpSpec { 21.0f, 0.52f, 18.0f, 0.40f, 0.20f, 35.0f, 0.35f, 20.0f, 15000.0f };
+            break;
+        case Desk::meekMixer:
+            // valves built to be overloaded (estimated): less headroom, more grit
+            a = main ? AmpSpec { 22.0f, 0.50f, 18.0f, 0.40f, 0.20f, 40.0f, 0.40f, 25.0f, 14000.0f }
+                     : AmpSpec { 18.0f, 0.45f, 16.0f, 0.70f, 0.25f, 40.0f, 0.45f, 25.0f, 14000.0f, 0.10f };
+            break;
+        case Desk::plank:
+            // transistor stages on 35 V rails, not 48: about 2.6 dB less swing than its peers
+            a = AmpSpec { 22.5f, 0.82f, 20.0f, 0.06f, 0.04f, 30.0f, 0.06f, 12.0f, 0.0f, 0.05f };
+            break;
+        case Desk::cadac:
+            // very wide and clean; transformer-balanced
+            a = AmpSpec { 26.0f, 0.94f, 20.0f, 0.008f, 0.02f, 30.0f, 0.01f, 2.0f, 0.0f, 0.01f };
+            break;
+        case Desk::studer169:
+            a = AmpSpec { 24.0f, 0.88f, 20.0f, 0.02f, 0.05f, 35.0f, 0.03f, 10.0f, 0.0f, 0.02f };
+            break;
         case Desk::ua610:
             // Paul McManus (owner and historian of an original 1960 United console, UA's webzine): the
             // plug-in output line amps deliver 'a healthy +30 dBm'. The 610 channel's own output stage is

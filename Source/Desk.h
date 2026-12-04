@@ -9,8 +9,9 @@ namespace whitman
 enum class Desk { whitman = 0, redd51 = 1, redd37 = 2, tg12345 = 3, tg12345mk4 = 4,    // tg12345 = the Mk I
                   tridentA = 5, neve8028 = 6, ssl4000e = 7, neotek = 8,
                   rca76d = 9, redd17 = 10, ua610 = 11,
-                  helios = 12, api = 13, mci500 = 14, harrison32 = 15, focusrite = 16, amek9098 = 17 };
-constexpr int numDesks = 18;
+                  helios = 12, api = 13, mci500 = 14, harrison32 = 15, focusrite = 16, amek9098 = 17,
+                  goldStar = 18, meekMixer = 19, plank = 20, cadac = 21, studer169 = 22 };
+constexpr int numDesks = 23;
 
 /** The channel EQ's layout.
     redd:  bass 100 Hz shelf; treble Pop (lift a bell at 5 kHz, cut a 10 kHz shelf) or Classic (10 kHz shelf)
@@ -73,6 +74,21 @@ struct DeskInfo
       United and Western in Hollywood (UA; Paul McManus's history). The 610-A module's EQ: a 10 kHz high shelf
       and a 100 Hz low shelf (UA's 610 manual), stepped to 9 dB (the 2-610's steps). The line amps' +30 dBm is
       McManus's; the rest of the amp figures are estimated (AmpModel.h).
+    - Gold Star (Studio A): Larry Levine's description of the desk Bill Putnam built with Dave Gold (low 60 or 100 Hz,
+      cut 3 / 6 or boost 3 / 6 / 9 dB; high 3, 5 or 10 kHz boosted in 3 dB steps to 15 dB). Mono, valve; the
+      chambers were Gold Star's sound, so the send is CHAMBER. The amps estimated, after the UA 610 (Putnam's).
+    - Joe Meek's valve mixer: Tape Op #100 (Barry Cleveland) - at Lansdowne Meek designed a 12-channel mono valve
+      mixer with EQ on every channel, built by EMI at Hayes, and he overloaded it on purpose. Its EQ isn't
+      published: a bass weight shelf at 90 Hz and a top that closes in (a swept low-pass) are assumed.
+    - Conny Plank's desk: his own, changed until 1987. Each EQ band boosts at one frequency and cuts at another, so
+      the sound changes as the knob passes the middle; and its rails ran at 35 V, not 48, so it ran out of headroom
+      sooner. The frequencies are estimates (as on PEQUOD's Plank Console).
+    - Cadac (Wessex): Mix, Classic Tracks: London Calling (Bill Price ordered two Cadacs for Wessex in 1975 to replace
+      its Neves, "one Hertz to a hundred kiloHertz, plus or minus 0.1 dB"); Wikipedia (Cadac: founded 1967 for
+      Lansdowne; desks at the Manor, Wessex, Friar Park). The EQ after the G-series 5183 module: four-band
+      parametric (HF, MF2, MF1, LF) and a low-pass; the sweep ends estimated.
+    - Studer 169: the compact Studer desk (James Ford's): transformer-balanced transistor channels, a low shelf, a
+      mid switched 350 Hz to 5.6 kHz, a high shelf, an 80 Hz low cut. Frequencies estimated.
     - Helios, API, MCI JH-500, Harrison 32, Focusrite Forte, Amek 9098: the EQ frequencies after the modules'
       published specifications (BandEq.cpp has each); the amplifiers estimated from how each was built
       (discrete or op-amp, transformers or not).  */
@@ -263,6 +279,50 @@ inline const DeskInfo& deskInfo (Desk d)
           "Warm and wide with a sweet top and a big, smooth low end; less thick than a 70s Neve, more open.",
           true, true, EqStyle::bands, false, false, false, false,
           0.94f, 0.14f, 0.97f, 0.07f, 6.0f, 0.0f, false, "REVERB" },
+
+        { "Gold Star Studio A", "GOLD STAR",
+          "Bill Putnam with Dave Gold  -  Gold Star Studios, Hollywood  -  1950s",
+          "The 12-input valve desk at Gold Star Studio A, where Phil Spector built the Wall of Sound with Larry Levine: "
+          "the band crammed into one small room, everything fed to Gold Star's echo chambers, mixed to mono.",
+          "Thick, warm valve colour that compresses as it's pushed; the stepped EQ is broad and musical - the top end "
+          "boosts only, in 3 dB steps.",
+          true, true, EqStyle::bands, false, false, false, false,
+          0.80f, 0.35f, 0.94f, 0.15f, 20.0f, 15000.0f, false, "CHAMBER", true, false },
+
+        { "Joe Meek's Valve Mixer", "RGM",
+          "Joe Meek, built by EMI at Hayes  -  Lansdowne and 304 Holloway Road, London  -  1959",
+          "The 12-channel mono valve mixer Joe Meek designed for Lansdowne, with EQ on every channel - a luxury then. "
+          "Meek drove everything hard on purpose; Telstar and the Holloway Road records were made the same way.",
+          "Valves leaned on: fat, compressed and gritty when driven, with a top that closes in.",
+          true, true, EqStyle::bands, false, false, false, false,
+          0.70f, 0.45f, 0.88f, 0.25f, 25.0f, 14000.0f, false, "ECHO", true, false },
+
+        { "Conny Plank's Desk", "CONNY PLANK",
+          "Conny Plank  -  Wolperath, Germany  -  1970s to 1987",
+          "The desk Conny Plank built himself and kept changing - Kraftwerk, Neu!, Cluster, Ultravox, Eurythmics. Each "
+          "EQ band boosts at one frequency and cuts at another, and he ran it on 35 V rails, not 48.",
+          "Solid-state and punchy, with less headroom than its peers: it gets hot and dense sooner. The EQ changes "
+          "character as each knob passes the middle.",
+          true, true, EqStyle::bands, false, false, false, false,
+          0.86f, 0.08f, 0.93f, 0.04f, 12.0f, 0.0f, false, "ECHO" },
+
+        { "Cadac (Wessex)", "CADAC",
+          "Cadac  -  Harpenden, England  -  1975",
+          "Cadac's 70s studio console, one of the two Bill Price ordered for Wessex in 1975 to replace its Neves - "
+          "London Calling was mixed on one. Lansdowne, the Manor and Friar Park had Cadacs too. A four-band parametric "
+          "EQ on every channel.",
+          "Wide open and very clean - 'one hertz to a hundred kilohertz, plus or minus 0.1 dB' - fast, with a firm "
+          "low end; it colours little until it runs out of headroom.",
+          true, true, EqStyle::bands, false, false, false, false,
+          0.95f, 0.04f, 0.98f, 0.02f, 4.0f, 0.0f, false, "ECHO" },
+
+        { "Studer 169", "169",
+          "Studer  -  Switzerland  -  1970s",
+          "Studer's compact transformer-balanced desk for broadcast and small rooms, now loved for stems and mixing "
+          "(James Ford's). A low shelf, a switched mid and a high shelf on each channel, and a low cut.",
+          "Solid and clean with Swiss iron: a tight low end and a smooth, slightly rounded top.",
+          true, true, EqStyle::bands, false, false, false, false,
+          0.92f, 0.08f, 0.96f, 0.04f, 10.0f, 0.0f, false, "ECHO" },
     };
     return desks[juce::jlimit (0, numDesks - 1, (int) d)];
 }

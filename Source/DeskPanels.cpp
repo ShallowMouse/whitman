@@ -139,9 +139,10 @@ void BandEqPanel::setDesk (Desk d)
         alt[bi].setVisible (has && band->alt != BandDef::Alt::none);
         if (! has) continue;
         const float range = juce::jmax (band->maxDb, band->altMaxDb);
+        const float cutRange = band->maxCutDb >= 0.0f ? band->maxCutDb : range;
         for (juce::Slider* s : { (juce::Slider*) &gain[bi], (juce::Slider*) &slider[bi] })
         {
-            s->setRange (-range, range, 0.1);
+            s->setRange (-cutRange, range, band->gainStep > 0.0f ? (double) band->gainStep : 0.1);
             s->setDoubleClickReturnValue (true, 0.0);
             s->setTooltip (juce::String (band->label) + ": boost / cut (double-click for flat)");
         }

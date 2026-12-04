@@ -33,6 +33,13 @@ struct BandDef
     bool qKnob = false;
     float qLo = 0.0f, qHi = 0.0f, maxDbAtLowQ = 0.0f;
     int defaultStep = 0;
+    // stepped gain (Gold Star's 3 dB steps), a cut range of its own (0: boost only), and a different
+    // frequency for cutting than boosting (Conny Plank's desk)
+    float gainStep = 0.0f;
+    float maxCutDb = -1.0f;       // -1: the same as maxDb
+    float cutHz = 0.0f;           // 0: cuts at the boost frequency
+    Shape cutShape = Shape::bell;
+    float cutQ = 0.7f;
 
     bool swept() const noexcept           { return steps.empty(); }
     int  numSteps() const noexcept        { return (int) steps.size(); }
@@ -66,7 +73,7 @@ struct BandEqDef
 const BandEqDef* bandEqOf (Desk d);
 
 /** Each band-EQ desk keeps its own settings, so switching desks doesn't lose them. */
-constexpr int numBandEqDesks = 12;
+constexpr int numBandEqDesks = 17;
 inline int bandEqSlot (Desk d)
 {
     switch (d)
@@ -83,13 +90,19 @@ inline int bandEqSlot (Desk d)
         case Desk::harrison32: return 9;
         case Desk::focusrite:  return 10;
         case Desk::amek9098:   return 11;
+        case Desk::goldStar:   return 12;
+        case Desk::meekMixer:  return 13;
+        case Desk::plank:      return 14;
+        case Desk::cadac:      return 15;
+        case Desk::studer169:  return 16;
         default:               return -1;
     }
 }
 inline Desk bandEqDesk (int slot)
 {
     static const Desk d[numBandEqDesks] = { Desk::tridentA, Desk::neve8028, Desk::ssl4000e, Desk::neotek, Desk::redd17, Desk::ua610,
-                                            Desk::helios, Desk::api, Desk::mci500, Desk::harrison32, Desk::focusrite, Desk::amek9098 };
+                                            Desk::helios, Desk::api, Desk::mci500, Desk::harrison32, Desk::focusrite, Desk::amek9098,
+                                            Desk::goldStar, Desk::meekMixer, Desk::plank, Desk::cadac, Desk::studer169 };
     return d[juce::jlimit (0, numBandEqDesks - 1, slot)];
 }
 

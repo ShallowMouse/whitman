@@ -544,6 +544,24 @@ static float eqGainDb (Desk d, float hz, std::function<void (BandEqParams&)> set
 
 static void testAmpsAndBandDesks()
 {
+    // --- the desks that came from PEQUOD effects
+    {
+        // Gold Star: the top boosts only, in 3 dB steps; the low cuts no more than 6
+        const float cut = eqGainDb (Desk::goldStar, 5000.0f, [] (BandEqParams& p) { p.gain[0] = -12.0f; });
+        const float step = eqGainDb (Desk::goldStar, 5000.0f, [] (BandEqParams& p) { p.gain[0] = 7.0f; });
+        const float low = eqGainDb (Desk::goldStar, 30.0f, [] (BandEqParams& p) { p.gain[1] = -15.0f; });
+        check (std::abs (cut) < 0.3f && std::abs (step - 6.0f) < 0.8f && low > -6.6f && low < -4.5f,
+               "Gold Star: top boost only (" + juce::String (cut, 1) + "), 3 dB steps (7 -> " + juce::String (step, 1) + "), low cut to 6 (" + juce::String (low, 1) + ")");
+        // Conny Plank: the mid boosts at 2.8 kHz but cuts at 550 Hz
+        const float boostHi = eqGainDb (Desk::plank, 2800.0f, [] (BandEqParams& p) { p.gain[1] = 10.0f; });
+        const float cutHi = eqGainDb (Desk::plank, 2800.0f, [] (BandEqParams& p) { p.gain[1] = -10.0f; });
+        const float cutLo = eqGainDb (Desk::plank, 550.0f, [] (BandEqParams& p) { p.gain[1] = -10.0f; });
+        check (boostHi > 8.0f && cutHi > -3.0f && cutLo < -8.0f,
+               "Plank: mid boosts at 2.8k (" + juce::String (boostHi, 1) + "), cuts at 550 (" + juce::String (cutLo, 1) + ", 2.8k " + juce::String (cutHi, 1) + ")");
+        for (auto d : { Desk::goldStar, Desk::meekMixer, Desk::plank, Desk::cadac, Desk::studer169 })
+            check (bandEqOf (d) != nullptr && bandEqSlot (d) >= 0 && bandEqDesk (bandEqSlot (d)) == d, juce::String ("EQ wired: ") + deskInfo (d).name);
+    }
+
     // --- Neve 1073 / 1084 spec: THD no more than 0.07 % from 50 Hz to 10 kHz at +20 dBu out
     for (float hz : { 50.0f, 1000.0f, 10000.0f })
     {

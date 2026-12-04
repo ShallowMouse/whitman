@@ -175,8 +175,66 @@ const BandEqDef* bandEqOf (Desk d)
         return e;
     }();
 
+    static const BandEqDef goldStar = []
+    {
+        // Larry Levine's description: high 3 / 5 / 10 kHz, boost only, 3 dB steps to 15; low 60 / 100 Hz,
+        // cut 3 or 6, boost 3 / 6 / 9
+        BandEqDef e;
+        BandDef hi { "HIGH", Shape::bell, { 3000, 5000, 10000 } };   hi.maxDb = 15; hi.q = 0.75f; hi.defaultStep = 1; hi.gainStep = 3; hi.maxCutDb = 0;
+        BandDef lo { "LOW",  Shape::lowShelf, { 60, 100 } };         lo.maxDb = 9;  lo.q = 0.6f;  lo.defaultStep = 1; lo.gainStep = 3; lo.maxCutDb = 6;
+        e.bands = { hi, lo };
+        return e;
+    }();
+    static const BandEqDef meekMixer = []
+    {
+        // not published: a weight shelf in the bass and a top that closes in
+        BandEqDef e;
+        BandDef lo { "WEIGHT", Shape::lowShelf, { 90 } };   lo.maxDb = 6; lo.q = 0.8f;
+        e.bands = { lo };
+        e.lpf = { FilterDef::Kind::swept, {}, 5000, 20000, 2, "TOP" };
+        return e;
+    }();
+    static const BandEqDef plank = []
+    {
+        // each band boosts at one frequency and cuts at another (estimated, as PEQUOD's Plank Console)
+        BandEqDef e;
+        BandDef hi  { "HIGH", Shape::highShelf, { 11000 } };  hi.maxDb = 15; hi.q = 0.7f; hi.cutHz = 4500;  hi.cutShape = Shape::highShelf; hi.cutQ = 0.6f;
+        BandDef mid { "MID",  Shape::bell, { 2800 } };        mid.maxDb = 15; mid.q = 0.7f; mid.cutHz = 550; mid.cutShape = Shape::bell; mid.cutQ = 1.6f;
+        BandDef lo  { "LOW",  Shape::lowShelf, { 70 } };      lo.maxDb = 15; lo.q = 0.7f; lo.cutHz = 220;   lo.cutShape = Shape::bell; lo.cutQ = 1.1f;
+        e.bands = { hi, mid, lo };
+        e.hpf = { FilterDef::Kind::swept, {}, 20, 400, 2, "LOW CUT" };
+        return e;
+    }();
+    static const BandEqDef cadac = []
+    {
+        // the G-series 5183: HF, MF2, MF1, LF and a low-pass (sweep ends estimated)
+        BandEqDef e;
+        BandDef hf  { "HF",  Shape::highShelf, {}, 2000, 16000 };  hf.maxDb = 15; hf.q = 0.7f;
+        BandDef mf2 { "MF2", Shape::bell, {}, 700, 10000 };        mf2.maxDb = 15; mf2.qKnob = true; mf2.qLo = 0.5f; mf2.qHi = 3.0f; mf2.maxDbAtLowQ = 15;
+        BandDef mf1 { "MF1", Shape::bell, {}, 100, 2000 };         mf1.maxDb = 15; mf1.qKnob = true; mf1.qLo = 0.5f; mf1.qHi = 3.0f; mf1.maxDbAtLowQ = 15;
+        BandDef lf  { "LF",  Shape::lowShelf, {}, 30, 400 };       lf.maxDb = 15; lf.q = 0.7f;
+        e.bands = { hf, mf2, mf1, lf };
+        e.lpf = { FilterDef::Kind::swept, {}, 3000, 20000, 2, "LPF" };
+        return e;
+    }();
+    static const BandEqDef studer169 = []
+    {
+        BandEqDef e;
+        BandDef hi  { "HIGH", Shape::highShelf, { 10000 } };                     hi.maxDb = 15; hi.q = 0.7f;
+        BandDef mid { "MID",  Shape::bell, { 350, 700, 1400, 2800, 5600 } };     mid.maxDb = 15; mid.q = 1.0f; mid.defaultStep = 2;
+        BandDef lo  { "LOW",  Shape::lowShelf, { 100 } };                        lo.maxDb = 15; lo.q = 0.7f;
+        e.bands = { hi, mid, lo };
+        e.hpf = { FilterDef::Kind::switched, { 80 }, 0, 0, 2, "LOW CUT" };
+        return e;
+    }();
+
     switch (d)
     {
+        case Desk::goldStar:   return &goldStar;
+        case Desk::meekMixer:  return &meekMixer;
+        case Desk::plank:      return &plank;
+        case Desk::cadac:      return &cadac;
+        case Desk::studer169:  return &studer169;
         case Desk::helios:     return &helios;
         case Desk::api:        return &api;
         case Desk::mci500:     return &mci;
@@ -230,11 +288,19 @@ static juce::IIRCoefficients firstOrder (double b0, double b1, double a1)
 
 juce::IIRCoefficients BandEq::bandCoefs (const BandDef& b, float gainDb, float freq, float qPos, bool alt, double sr)
 {
-    const double hz = juce::jlimit (10.0, sr * 0.45, (double) b.hzAt (freq));
+    double hz = juce::jlimit (10.0, sr * 0.45, (double) b.hzAt (freq));
     const float range = b.rangeAt (qPos, alt);
-    const double g = juce::Decibels::decibelsToGain (juce::jlimit (-range, range, gainDb));
+    const float cutRange = b.maxCutDb >= 0.0f ? b.maxCutDb : range;
+    if (b.gainStep > 0.0f) gainDb = b.gainStep * std::round (gainDb / b.gainStep);
+    const double g = juce::Decibels::decibelsToGain (juce::jlimit (-cutRange, range, gainDb));
     Shape shape = b.shape;
     double q = b.qAt (qPos);
+    if (gainDb < 0.0f && b.cutHz > 0.0f)
+    {
+        hz = juce::jlimit (10.0, sr * 0.45, (double) b.cutHz);
+        shape = b.cutShape;
+        q = b.cutQ;
+    }
     if (alt && b.alt == BandDef::Alt::shape) { shape = b.altShape; q = b.altQ; }
     if (alt && b.alt == BandDef::Alt::q)     q = b.altQ;
 
