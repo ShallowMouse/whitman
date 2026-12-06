@@ -162,9 +162,12 @@ public:
     /** What Hawthorne says about this track (its name; armed to record). */
     void setHawthorneTrack (const juce::String& name, bool armed);
     void setTrackColour (juce::Colour c) { if (c != trackColour) { trackColour = c; repaint(); } }   // (MELVILLE: the reel's)
+    juce::Colour getTrackColour() const noexcept { return trackColour; }
+    int getIndex() const noexcept { return index; }
+    juce::String getDisplayName() const { return nameLabel.getText().trim(); }
     std::function<void (int, const juce::String&)> onRenameTrack;     // MELVILLE: the name goes on the reel
     void refreshFromEngine();         // after a mix is opened / reset
-    void updateMeter();               // UI timer
+    float updateMeter();              // UI timer (returns the peak it took)
     void paint (juce::Graphics&) override;
     void resized() override;
 
@@ -209,7 +212,7 @@ public:
 
     void setDesk (Desk d);
     void refreshFromEngine();
-    void updateMeter();
+    std::pair<float, float> updateMeter();   // (returns the peaks it took)
     void paint (juce::Graphics&) override;
     void resized() override;
     void mouseDown (const juce::MouseEvent&) override;   // the clip lamp clears it; the desk's plate picks the desk

@@ -283,9 +283,35 @@ void MainComponent::timerCallback()
     if (routingChanged.exchange (false))
         rebuildStrips();
 
-    for (auto* s : strips)
-        if (s->isVisible()) s->updateMeter();
-    master.updateMeter();
+    for (int i = 0; i < strips.size(); ++i)
+    {
+        auto* s = strips[i];
+        // (a hidden strip's meter isn't drawn, but the meter bridge still wants it)
+        const float pk = s->isVisible() ? s->updateMeter() : MixEngine::takePeak (engine.strip (s->getIndex()).peak);
+        melville::bridge::level (melville::bridge::whitman, i, pk);
+    }
+    {
+        const auto lr = master.updateMeter();
+        melville::bridge::level (melville::bridge::whitman, strips.size(), lr.first);
+        melville::bridge::level (melville::bridge::whitman, strips.size() + 1, lr.second);
+    }
+    if (melville::isHosted() && tick % 8 == 0)      // (what the meter bridge shows: the strips' names and colours)
+    {
+        juce::StringArray names;
+        juce::String armed, colours;
+        for (int i = 0; i < strips.size(); ++i)
+        {
+            names.add (strips[i]->getDisplayName());
+            armed << "0";
+            if (i > 0) colours << ",";
+            const auto c = strips[i]->getTrackColour();
+            if (! c.isTransparent()) colours << c.toDisplayString (false).toLowerCase();
+        }
+        names.add ("MAIN L");
+        names.add ("MAIN R");
+        armed << "00";
+        melville::bridge::layout (melville::bridge::whitman, names, 2, armed, colours, "WHITMAN  " + juce::String (deskInfo (engine.getDesk()).name).toUpperCase(), false);
+    }
 
     if (saveCountdown > 0 && --saveCountdown == 0 && dirty)
         saveSettings();

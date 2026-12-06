@@ -1301,7 +1301,7 @@ void ChannelStrip::refreshFromEngine()
     repaint();
 }
 
-void ChannelStrip::updateMeter()
+float ChannelStrip::updateMeter()
 {
     const float pk = MixEngine::takePeak (engine.strip (index).peak);
     meter.push (pk);
@@ -1321,6 +1321,7 @@ void ChannelStrip::updateMeter()
             repaint (comp.getBounds().translated (0, -14).withHeight (14).withX (0).withWidth (getWidth()));
         }
     }
+    return pk;
 }
 
 void ChannelStrip::showCompMode()
@@ -1695,7 +1696,7 @@ void MasterStrip::refreshFromEngine()
     repaint();
 }
 
-void MasterStrip::updateMeter()
+std::pair<float, float> MasterStrip::updateMeter()
 {
     const float l = MixEngine::takePeak (engine.masterPeakL), r = MixEngine::takePeak (engine.masterPeakR);
     meter.push (l, r);
@@ -1710,6 +1711,7 @@ void MasterStrip::updateMeter()
         shownCorr += (target - shownCorr) * 0.2f;
         repaint (corrArea);
     }
+    return { l, r };
 }
 
 void MasterStrip::mouseDown (const juce::MouseEvent& e)
